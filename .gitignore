@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Ollama / локальные модели
+models/
+*.gguf
+
+# Секреты и окружение
+.env
+.env.*
+*.key
+*.pem
+credentials.json
+
+# Логи и временные файлы
+*.log
+tmp/
+temp/
