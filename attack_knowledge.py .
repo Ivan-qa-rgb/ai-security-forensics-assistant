@@ -1,4 +1,4 @@
-TTACK_KNOWLEDGE = {
+ATTACK_KNOWLEDGE = {
     "Reconnaissance": {
         "ru": "Разведка",
         "examples": [
