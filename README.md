@@ -24,9 +24,11 @@
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-ollama pull qwen3-codex:16k
+ollama pull qwen3:8b
+ollama create qwen3-codex:16k -f Modelfile
 python3 assistant.py
 ```
+
 
 ## Пример запроса
 
