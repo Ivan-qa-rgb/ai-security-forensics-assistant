@@ -4,10 +4,7 @@ from ollama import ResponseError, chat
 
 from tools import build_timeline, events_to_text, extract_iocs
 
-MODEL = os.getenv("OLLAMA_MODEL", "qwen3-codex:16k")
-
-SYSTEM_PROMPT = """Ты — ассистент инженера по информационной безопасности.
-Помогаешь разбирать учебный инцидент по журналу событий.
+MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 
 SYSTEM_PROMPT = """Ты — ассистент инженера по информационной безопасности.
 Помогаешь разбирать учебный инцидент по журналу событий.
@@ -35,6 +32,7 @@ SYSTEM_PROMPT = """Ты — ассистент инженера по инфор�
 ## Чего не хватает
 Список недостающих артефактов и событий.
 """
+
 
 def ask(question: str, context: str = "") -> str:
     messages = [
