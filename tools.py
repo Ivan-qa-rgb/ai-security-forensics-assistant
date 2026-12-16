@@ -1,3 +1,4 @@
+import base64
 import csv
 import io
 import json
@@ -78,7 +79,7 @@ def extract_iocs(events: list[dict]) -> dict[str, list[str]]:
 def timeline_to_markdown(events: list[dict], limit: int = 50) -> str:
     if not events:
         return "События не найдены."
-    keys = list(events[0].keys())[:6]
+    keys = list(events[0].keys())
     lines = ["| " + " | ".join(keys) + " |", "|" + "---|" * len(keys)]
     for event in events[:limit]:
         lines.append("| " + " | ".join(str(event.get(k, "")) for k in keys) + " |")
@@ -91,3 +92,18 @@ def events_to_text(events: list[dict], limit: int = 80) -> str:
         pairs = [f"{k}={v}" for k, v in event.items() if v not in (None, "")]
         lines.append("; ".join(pairs))
     return "\n".join(lines)
+
+
+def decode_powershell_enc(events: list[dict]) -> list[str]:
+    results = []
+    pattern = r"-enc(?:odedcommand)?\s+([A-Za-z0-9+/=]+)"
+    for event in events:
+        match = re.search(pattern, str(event.get("command_line", "")), re.IGNORECASE)
+        if not match:
+            continue
+        try:
+            decoded = base64.b64decode(match.group(1)).decode("utf-16le")
+        except Exception:
+            continue
+        results.append(f"{_timestamp(event)} {event.get('host', '')}: {decoded}")
+    return results
