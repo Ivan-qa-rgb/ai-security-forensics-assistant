@@ -12,6 +12,19 @@ IOC_PATTERNS = {
     "md5": r"\b[a-fA-F0-9]{32}\b",
 }
 
+FILE_EXTENSIONS = {
+    "exe", "dll", "sys", "bat", "cmd", "ps", "py", "js", "vbs",
+    "lnk", "tmp", "log", "txt", "csv", "json", "xml", "ini", "msi",
+}
+
+
+def _valid_ipv4(value: str) -> bool:
+    return all(0 <= int(part) <= 255 for part in value.split("."))
+
+
+def _valid_domain(value: str) -> bool:
+    return value.rsplit(".", 1)[-1].lower() not in FILE_EXTENSIONS
+
 
 def parse_events(data: bytes, filename: str) -> list[dict]:
     text = data.decode("utf-8", errors="replace")
@@ -54,6 +67,10 @@ def extract_iocs(events: list[dict]) -> dict[str, list[str]]:
             text = str(value)
             for name, pattern in IOC_PATTERNS.items():
                 for match in re.findall(pattern, text):
+                    if name == "ipv4" and not _valid_ipv4(match):
+                        continue
+                    if name == "domain" and not _valid_domain(match):
+                        continue
                     found[name].add(match)
     return {name: sorted(values) for name, values in found.items() if values}
 
