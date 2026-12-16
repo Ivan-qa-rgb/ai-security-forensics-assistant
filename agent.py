@@ -2,7 +2,7 @@ import os
 
 from ollama import ResponseError, chat
 
-from tools import build_timeline, events_to_text, extract_iocs
+from tools import build_timeline, decode_powershell_enc, events_to_text, extract_iocs
 
 MODEL = os.getenv("OLLAMA_MODEL", "qwen3:8b")
 
@@ -11,9 +11,11 @@ SYSTEM_PROMPT = """Ты — ассистент инженера по инфор�
 
 Правила:
 - Не выдумывай события, IP, хеши и имена процессов.
-- Опирайся только на переданные события и список IOC.
+- Опирайся только на переданные события, список IOC и расшифрованные команды.
 - Не называй IP-адрес или домен подозрительным без доказательств в журнале.
 - Любое предположение о цели действий формулируй как гипотезу.
+- В разделе «Факты» описывай только записанное в строке: команду, процесс, адреса. Не утверждай результат (скачано, выполнено, успешно), если его нет в поле message или другом поле.
+- Выполнение одной команды whoami не считай сканированием сети.
 - Если данных не хватает, прямо укажи, чего не хватает.
 - Отвечай на русском, кратко и технически.
 
@@ -61,5 +63,11 @@ def analyze(events: list[dict], question: str) -> dict:
     iocs = extract_iocs(events)
     context = events_to_text(timeline)
     ioc_text = "\n".join(f"{k}: {', '.join(v)}" for k, v in iocs.items())
-    answer = ask(question, f"{context}\n\nНайденные IOC:\n{ioc_text}")
+    decoded = decode_powershell_enc(events)
+    decoded_text = "\n".join(decoded) if decoded else "нет"
+    answer = ask(
+        question,
+        f"{context}\n\nНайденные IOC:\n{ioc_text}\n\n"
+        f"Расшифрованные PowerShell-команды:\n{decoded_text}",
+    )
     return {"timeline": timeline, "iocs": iocs, "answer": answer}
