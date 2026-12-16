@@ -11,11 +11,13 @@ SYSTEM_PROMPT = """Ты — ассистент инженера по инфор�
 
 Правила:
 - Не выдумывай события, IP, хеши и имена процессов.
-- Опирайся только на переданные события, список IOC и расшифрованные команды.
+- Опирайся только на переданные события и список IOC.
 - Не называй IP-адрес или домен подозрительным без доказательств в журнале.
 - Любое предположение о цели действий формулируй как гипотезу.
 - В разделе «Факты» описывай только записанное в строке: команду, процесс, адреса. Не утверждай результат (скачано, выполнено, успешно), если его нет в поле message или другом поле.
 - Выполнение одной команды whoami не считай сканированием сети.
+- Не используй слова «скачивание», «вредоносный», «подозрительный» и названия атак (Pass-the-Ticket и подобные), если это не записано в журнале. Вместо этого пиши «команда обращается к URL», «требует проверки».
+- Если в событии есть поле decoded_command, используй его в разделе «Факты» и не пиши, что расшифровка отсутствует.
 - Если данных не хватает, прямо укажи, чего не хватает.
 - Отвечай на русском, кратко и технически.
 
@@ -59,15 +61,17 @@ def ask(question: str, context: str = "") -> str:
 
 
 def analyze(events: list[dict], question: str) -> dict:
-    timeline = build_timeline(events)
+    enriched = []
+    for event in events:
+        item = dict(event)
+        decoded = decode_powershell_enc([event])
+        if decoded:
+            item["decoded_command"] = decoded[0].split(": ", 1)[-1]
+        enriched.append(item)
+
+    timeline = build_timeline(enriched)
     iocs = extract_iocs(events)
     context = events_to_text(timeline)
     ioc_text = "\n".join(f"{k}: {', '.join(v)}" for k, v in iocs.items())
-    decoded = decode_powershell_enc(events)
-    decoded_text = "\n".join(decoded) if decoded else "нет"
-    answer = ask(
-        question,
-        f"{context}\n\nНайденные IOC:\n{ioc_text}\n\n"
-        f"Расшифрованные PowerShell-команды:\n{decoded_text}",
-    )
+    answer = ask(question, f"{context}\n\nНайденные IOC:\n{ioc_text}")
     return {"timeline": timeline, "iocs": iocs, "answer": answer}
